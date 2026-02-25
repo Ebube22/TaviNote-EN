@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaviNote — Travel Planner</title>
+    <meta name="description"
+        content="Plan your trips with friends and family — from ideas to memories, all in one place.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- ===== SIDEBAR ===== -->
+    <nav id="sidebar">
+        <div class="sidebar-logo">
+            <span class="logo-icon">🌿</span>
+            <span class="logo-text">TaviNote</span>
+        </div>
+        <ul class="sidebar-menu">
+            <li class="active" data-view="dashboard">
+                <span class="menu-icon">🏠</span>
+                <span class="menu-label">Home</span>
+            </li>
+            <li data-view="memo-board">
+                <span class="menu-icon">📌</span>
+                <span class="menu-label">Memo Board</span>
+            </li>
+            <li data-view="search-links">
+                <span class="menu-icon">🚄</span>
+                <span class="menu-label">Transport & Hotels</span>
+            </li>
+            <li data-view="currency">
+                <span class="menu-icon">💱</span>
+                <span class="menu-label">Currency Converter</span>
+            </li>
+            <li data-view="nearby">
+                <span class="menu-icon">📍</span>
+                <span class="menu-label">Nearby Search</span>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <button id="darkModeToggle" class="dark-toggle" title="Toggle Dark Mode">
+                <span class="toggle-icon">🌙</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main id="mainContent">
+
+        <!-- ===== DASHBOARD ===== -->
+        <section id="view-dashboard" class="view active">
+            <header class="view-header">
+                <h1>🌿 My Trips</h1>
+                <button id="btnNewTrip" class="btn btn-primary">
+                    <span>＋</span> New Trip
+                </button>
+            </header>
+            <div id="tripCardsContainer" class="trip-cards-grid">
+                <!-- trip cards inserted by JS -->
+            </div>
+            <div id="emptyState" class="empty-state">
+                <div class="empty-illustration">🗺️</div>
+                <h2>No trips yet</h2>
+                <p>Click "New Trip" to start planning your first adventure!</p>
+            </div>
+        </section>
+
+        <!-- ===== TRIP DETAIL VIEW ===== -->
+        <section id="view-trip-detail" class="view">
+            <header class="view-header trip-detail-header">
+                <button id="btnBackToDashboard" class="btn btn-ghost">← Back</button>
+                <div class="trip-title-area">
+                    <h1 id="tripDetailTitle"></h1>
+                    <div id="tripCountdown" class="countdown-badge"></div>
+                </div>
+                <div class="trip-header-actions">
+                    <button id="btnEditTrip" class="btn btn-secondary btn-sm">✏️ Edit</button>
+                    <button id="btnDeleteTrip" class="btn btn-danger btn-sm">🗑️ Delete</button>
+                </div>
+            </header>
+
+            <!-- Sub-tab nav -->
+            <nav class="sub-tabs">
+                <button class="sub-tab active" data-tab="overview">🌳 Overview</button>
+                <button class="sub-tab" data-tab="diary">📖 Diary</button>
+                <button class="sub-tab" data-tab="places">📍 Places</button>
+                <button class="sub-tab" data-tab="todo">✅ To-Do</button>
+                <button class="sub-tab" data-tab="schedule">🕐 Schedule</button>
+                <button class="sub-tab" data-tab="tickets">🎫 Tickets</button>
+                <button class="sub-tab" data-tab="packing">👜 Packing</button>
+                <button class="sub-tab" data-tab="money">💰 Money</button>
+                <button class="sub-tab" data-tab="vote">🗳️ Vote</button>
+            </nav>
+
+            <!-- ① Overview Tab -->
+            <div class="tab-content active" data-tab-content="overview">
+                <div class="overview-grid">
+                    <!-- Tree progress -->
+                    <div class="card tree-card">
+                        <h3>🌳 Preparation Progress</h3>
+                        <div id="treeContainer" class="tree-container">
+                            <div id="treeVisual" class="tree-visual"></div>
+                            <div id="treeProgress" class="tree-progress-text"></div>
+                            <div id="treeMessage" class="tree-message"></div>
+                        </div>
+                    </div>
+                    <!-- Trip info -->
+                    <div class="card info-card">
+                        <h3>📋 Trip Info</h3>
+                        <div id="tripInfoContent" class="trip-info-content"></div>
+                        <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+                            <button id="btnExportShiori" class="btn btn-secondary btn-sm">📄 Create Itinerary</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- Reminders -->
+                <div class="card" style="margin-top:20px;">
+                    <h3>⏰ Reminders</h3>
+                    <div id="reminderList" class="reminder-list"></div>
+                    <button id="btnNewReminder" class="btn btn-primary btn-sm" style="margin-top:12px;">＋ Add
+                        Reminder</button>
+                </div>
+            </div>
+
+            <!-- ② Diary Tab -->
+            <div class="tab-content" data-tab-content="diary">
+                <div class="diary-header">
+                    <h3>📖 Travel Diary</h3>
+                    <button id="btnNewDiary" class="btn btn-primary btn-sm">＋ Write Entry</button>
+                </div>
+                <div id="diaryEntries" class="diary-entries"></div>
+            </div>
+
+            <!-- ③ Places Tab -->
+            <div class="tab-content" data-tab-content="places">
+                <div class="places-layout">
+                    <div class="places-list-area">
+                        <div class="places-header">
+                            <h3>📍 Places to Visit</h3>
+                            <button id="btnNewPlace" class="btn btn-primary btn-sm">＋ Add Place</button>
+                        </div>
+                        <div class="places-filter">
+                            <button class="filter-btn active" data-category="all">All</button>
+                            <button class="filter-btn" data-category="food">🍽️ Food</button>
+                            <button class="filter-btn" data-category="sightseeing">🏛️ Sightseeing</button>
+                            <button class="filter-btn" data-category="hotel">🏨 Hotel</button>
+                            <button class="filter-btn" data-category="shopping">🛍️ Shopping</button>
+                            <button class="filter-btn" data-category="other">📌 Other</button>
+                        </div>
+                        <div id="placesList" class="places-list"></div>
+                    </div>
+                    <div class="map-area">
+                        <div id="placesMap" class="map-container"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ④ To-Do Tab -->
+            <div class="tab-content" data-tab-content="todo">
+                <div class="todo-layout">
+                    <div class="todo-list-area">
+                        <div class="todo-header">
+                            <h3>✅ To-Do List</h3>
+                            <button id="btnNewTodo" class="btn btn-primary btn-sm">＋ Add</button>
+                        </div>
+                        <div id="todoList" class="todo-list"></div>
+                    </div>
+                    <div class="calendar-area">
+                        <div class="calendar-header">
+                            <button id="calendarPrev" class="btn btn-ghost btn-sm">◀</button>
+                            <h3 id="calendarTitle"></h3>
+                            <button id="calendarNext" class="btn btn-ghost btn-sm">▶</button>
+                        </div>
+                        <div id="calendarGrid" class="calendar-grid"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ⑤ Schedule Tab -->
+            <div class="tab-content" data-tab-content="schedule">
+                <div class="schedule-header">
+                    <h3>🕐 Daily Schedule</h3>
+                    <div class="schedule-day-selector">
+                        <button id="schedulePrevDay" class="btn btn-ghost btn-sm">◀</button>
+                        <span id="scheduleCurrentDay" class="schedule-day-label"></span>
+                        <button id="scheduleNextDay" class="btn btn-ghost btn-sm">▶</button>
+                    </div>
+                    <button id="btnNewScheduleItem" class="btn btn-primary btn-sm">＋ Add Event</button>
+                </div>
+                <div id="scheduleTimeline" class="schedule-timeline"></div>
+            </div>
+
+            <!-- ⑥ Tickets Tab -->
+            <div class="tab-content" data-tab-content="tickets">
+                <div class="diary-header">
+                    <h3>🎫 Tickets & Reservations</h3>
+                    <button id="btnNewTicket" class="btn btn-primary btn-sm">＋ Add Ticket</button>
+                </div>
+                <div id="ticketList" class="ticket-list"></div>
+            </div>
+
+            <!-- ⑦ Packing Tab -->
+            <div class="tab-content" data-tab-content="packing">
+                <div class="diary-header">
+                    <h3>👜 Packing Checklist</h3>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <select id="selectPackingTemplate" class="form-select-inline">
+                            <option value="">Choose template</option>
+                            <option value="domestic">🏯 Domestic Trip</option>
+                            <option value="overseas">✈️ International Trip</option>
+                            <option value="daytrip">🚶 Day Trip</option>
+                            <option value="camp">⛺ Camping</option>
+                        </select>
+                        <button id="btnApplyPackingTemplate" class="btn btn-secondary btn-sm">Apply Template</button>
+                        <button id="btnNewPackingItem" class="btn btn-primary btn-sm">＋ Add Item</button>
+                    </div>
+                </div>
+                <div id="packingProgress" class="packing-progress"></div>
+                <div id="packingList" class="packing-list"></div>
+            </div>
+
+            <!-- ⑧ Money Tab -->
+            <div class="tab-content" data-tab-content="money">
+                <!-- Budget simulation -->
+                <div class="card" style="margin-bottom:20px;">
+                    <h3>📊 Budget Overview</h3>
+                    <div id="budgetSummary" class="budget-summary"></div>
+                </div>
+                <!-- Expense log -->
+                <div class="diary-header">
+                    <h3>💰 Expense Log</h3>
+                    <button id="btnNewExpense" class="btn btn-primary btn-sm">＋ Add Expense</button>
+                </div>
+                <div id="expenseList" class="expense-list"></div>
+                <div id="splitResult" class="split-result"></div>
+            </div>
+
+            <!-- ⑨ Vote Tab -->
+            <div class="tab-content" data-tab-content="vote">
+                <div class="diary-header">
+                    <h3>🗳️ Group Vote</h3>
+                    <button id="btnNewPoll" class="btn btn-primary btn-sm">＋ Create Poll</button>
+                </div>
+                <div id="pollList" class="poll-list"></div>
+            </div>
+        </section>
+
+        <!-- ===== MEMO BOARD ===== -->
+        <section id="view-memo-board" class="view">
+            <header class="view-header">
+                <h1>📌 Memo Board</h1>
+                <button id="btnNewMemo" class="btn btn-primary">＋ Add Memo</button>
+            </header>
+            <div id="memoBoard" class="memo-board">
+                <div class="board-wood-grain"></div>
+                <div id="memoNotes" class="memo-notes">
+                    <!-- memo notes inserted by JS -->
+                </div>
+                <div id="memoBoardEmpty" class="memo-board-empty">
+                    📌 Pin your first memo to the board!
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== TRANSPORT & HOTELS VIEW ===== -->
+        <section id="view-search-links" class="view">
+            <header class="view-header">
+                <h1>🚄 Transport & Accommodation Search</h1>
+            </header>
+            <div class="search-links-grid">
+                <!-- Flight Search -->
+                <div class="card search-card">
+                    <h3>✈️ Flights</h3>
+                    <p>Find and book flights</p>
+                    <div class="search-links-btns">
+                        <a href="https://www.skyscanner.com/" target="_blank" class="btn btn-link">Skyscanner</a>
+                        <a href="https://www.google.com/travel/flights" target="_blank" class="btn btn-link">Google
+                            Flights</a>
+                        <a href="https://www.kayak.com/" target="_blank" class="btn btn-link">Kayak</a>
+                        <a href="https://www.expedia.com/Flights" target="_blank" class="btn btn-link">Expedia</a>
+                    </div>
+                </div>
+                <!-- Train / Transit -->
+                <div class="card search-card">
+                    <h3>🚃 Train & Transit</h3>
+                    <p>Search train times and routes</p>
+                    <div class="search-links-btns">
+                        <a href="https://www.rome2rio.com/" target="_blank" class="btn btn-link">Rome2rio</a>
+                        <a href="https://www.raileurope.com/" target="_blank" class="btn btn-link">Rail Europe</a>
+                        <a href="https://www.eurail.com/" target="_blank" class="btn btn-link">Eurail</a>
+                        <a href="https://www.google.com/maps" target="_blank" class="btn btn-link">Google Maps</a>
+                    </div>
+                </div>
+                <!-- Bus -->
+                <div class="card search-card">
+                    <h3>🚌 Bus</h3>
+                    <p>Affordable long-distance bus travel</p>
+                    <div class="search-links-btns">
+                        <a href="https://www.flixbus.com/" target="_blank" class="btn btn-link">FlixBus</a>
+                        <a href="https://www.busbud.com/" target="_blank" class="btn btn-link">Busbud</a>
+                        <a href="https://www.greyhound.com/" target="_blank" class="btn btn-link">Greyhound</a>
+                    </div>
+                </div>
+                <!-- Rental Car -->
+                <div class="card search-card">
+                    <h3>🚗 Rental Car</h3>
+                    <p>Drive at your own pace</p>
+                    <div class="search-links-btns">
+                        <a href="https://www.rentalcars.com/" target="_blank" class="btn btn-link">Rentalcars.com</a>
+                        <a href="https://www.hertz.com/" target="_blank" class="btn btn-link">Hertz</a>
+                        <a href="https://www.kayak.com/cars" target="_blank" class="btn btn-link">Kayak Cars</a>
+                    </div>
+                </div>
+                <!-- Hotels -->
+                <div class="card search-card">
+                    <h3>🏨 Hotels & Stays</h3>
+                    <p>Find the perfect place to stay</p>
+                    <div class="search-links-btns">
+                        <a href="https://www.booking.com/" target="_blank" class="btn btn-link">Booking.com</a>
+                        <a href="https://www.airbnb.com/" target="_blank" class="btn btn-link">Airbnb</a>
+                        <a href="https://www.hotels.com/" target="_blank" class="btn btn-link">Hotels.com</a>
+                        <a href="https://www.hostelworld.com/" target="_blank" class="btn btn-link">Hostelworld</a>
+                    </div>
+                </div>
+                <!-- Restaurants -->
+                <div class="card search-card">
+                    <h3>🍽️ Restaurants & Food</h3>
+                    <p>Discover great local food</p>
+                    <div class="search-links-btns">
+                        <a href="https://www.yelp.com/" target="_blank" class="btn btn-link">Yelp</a>
+                        <a href="https://www.tripadvisor.com/Restaurants" target="_blank"
+                            class="btn btn-link">TripAdvisor</a>
+                        <a href="https://www.google.com/maps" target="_blank" class="btn btn-link">Google Maps</a>
+                        <a href="https://www.opentable.com/" target="_blank" class="btn btn-link">OpenTable</a>
+                    </div>
+                </div>
+                <!-- Attractions -->
+                <div class="card search-card">
+                    <h3>🏛️ Attractions & Activities</h3>
+                    <p>Explore things to see and do</p>
+                    <div class="search-links-btns">
+                        <a href="https://www.tripadvisor.com/Attractions" target="_blank"
+                            class="btn btn-link">TripAdvisor</a>
+                        <a href="https://www.viator.com/" target="_blank" class="btn btn-link">Viator</a>
+                        <a href="https://www.getyourguide.com/" target="_blank" class="btn btn-link">GetYourGuide</a>
+                    </div>
+                </div>
+                <!-- Maps -->
+                <div class="card search-card">
+                    <h3>🗺️ Maps & Navigation</h3>
+                    <p>Plan routes and find directions</p>
+                    <div class="search-links-btns">
+                        <a href="https://www.google.com/maps" target="_blank" class="btn btn-link">Google Maps</a>
+                        <a href="https://www.maps.me/" target="_blank" class="btn btn-link">Maps.me (Offline)</a>
+                    </div>
+                </div>
+                <!-- Weather -->
+                <div class="card search-card">
+                    <h3>☀️ Weather Forecast</h3>
+                    <p>Check the weather at your destination</p>
+                    <div class="search-links-btns">
+                        <a href="https://weather.com/" target="_blank" class="btn btn-link">Weather.com</a>
+                        <a href="https://www.wunderground.com/" target="_blank" class="btn btn-link">Weather
+                            Underground</a>
+                    </div>
+                </div>
+                <!-- Travel Essentials -->
+                <div class="card search-card">
+                    <h3>🛡️ Travel Essentials</h3>
+                    <p>Insurance, SIM cards, and more</p>
+                    <div class="search-links-btns">
+                        <a href="https://www.worldnomads.com/" target="_blank" class="btn btn-link">World Nomads
+                            (Insurance)</a>
+                        <a href="https://www.simonly.com/" target="_blank" class="btn btn-link">Travel SIM Cards</a>
+                        <a href="https://www.xe.com/" target="_blank" class="btn btn-link">XE Currency</a>
+                    </div>
+                </div>
+                <!-- Search Memo -->
+                <div class="card search-card">
+                    <h3>🗒️ Search Notes</h3>
+                    <p>Jot down what you've found</p>
+                    <textarea id="searchMemo" class="search-memo"
+                        placeholder="e.g. Flight NYC→LAX on Mar 10 at 9:00am  — booked on Expedia, $320"></textarea>
+                    <button id="btnSaveSearchMemo" class="btn btn-secondary btn-sm" style="margin-top:8px;">Save
+                        Notes</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== CURRENCY CONVERTER VIEW ===== -->
+        <section id="view-currency" class="view">
+            <header class="view-header">
+                <h1>💱 Currency Converter</h1>
+            </header>
+            <div class="currency-converter">
+                <div class="card" style="max-width:500px;margin:0 auto;">
+                    <div class="form-group">
+                        <label>Amount</label>
+                        <input type="number" id="currencyAmount" placeholder="100" value="1000" />
+                    </div>
+                    <div class="form-group">
+                        <label>From Currency</label>
+                        <select id="currencyFrom">
+                            <option value="JPY">🇯🇵 Japanese Yen (JPY)</option>
+                            <option value="USD">🇺🇸 US Dollar (USD)</option>
+                            <option value="EUR">🇪🇺 Euro (EUR)</option>
+                            <option value="GBP">🇬🇧 British Pound (GBP)</option>
+                            <option value="KRW">🇰🇷 Korean Won (KRW)</option>
+                            <option value="CNY">🇨🇳 Chinese Yuan (CNY)</option>
+                            <option value="TWD">🇹🇼 Taiwan Dollar (TWD)</option>
+                            <option value="THB">🇹🇭 Thai Baht (THB)</option>
+                            <option value="AUD">🇦🇺 Australian Dollar (AUD)</option>
+                        </select>
+                    </div>
+                    <div style="text-align:center;font-size:24px;margin:12px 0;">⇅</div>
+                    <div class="form-group">
+                        <label>To Currency</label>
+                        <select id="currencyTo">
+                            <option value="USD">🇺🇸 US Dollar (USD)</option>
+                            <option value="JPY">🇯🇵 Japanese Yen (JPY)</option>
+                            <option value="EUR">🇪🇺 Euro (EUR)</option>
+                            <option value="GBP">🇬🇧 British Pound (GBP)</option>
+                            <option value="KRW">🇰🇷 Korean Won (KRW)</option>
+                            <option value="CNY">🇨🇳 Chinese Yuan (CNY)</option>
+                            <option value="TWD">🇹🇼 Taiwan Dollar (TWD)</option>
+                            <option value="THB">🇹🇭 Thai Baht (THB)</option>
+                            <option value="AUD">🇦🇺 Australian Dollar (AUD)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Exchange Rate (1 from = ? to)</label>
+                        <input type="number" id="currencyRate" placeholder="e.g. 0.0067" step="any" />
+                    </div>
+                    <button id="btnConvertCurrency" class="btn btn-primary" style="width:100%;">Convert</button>
+                    <div id="currencyResult" class="currency-result"></div>
+                    <button id="btnFetchRate" class="btn btn-ghost btn-sm" style="margin-top:8px;width:100%;">🌐 Fetch
+                        Latest Rate</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== NEARBY SEARCH VIEW ===== -->
+        <section id="view-nearby" class="view">
+            <header class="view-header">
+                <h1>📍 Nearby Search</h1>
+            </header>
+            <div class="nearby-search">
+                <div class="card" style="margin-bottom:16px;">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <button id="btnGetLocation" class="btn btn-primary">📍 Get My Location</button>
+                        <span id="nearbyStatus" style="color:var(--text-muted);font-size:13px;">Please get your location
+                            first</span>
+                    </div>
+                    <div class="nearby-categories" style="margin-top:12px;">
+                        <button class="filter-btn active" data-nearby="convenience">🏪 Convenience Store</button>
+                        <button class="filter-btn" data-nearby="station">🚉 Station</button>
+                        <button class="filter-btn" data-nearby="restaurant">🍽️ Restaurant</button>
+                        <button class="filter-btn" data-nearby="cafe">☕ Café</button>
+                        <button class="filter-btn" data-nearby="hospital">🏥 Hospital</button>
+                        <button class="filter-btn" data-nearby="atm">🏧 ATM</button>
+                        <button class="filter-btn" data-nearby="toilet">🚻 Restroom</button>
+                    </div>
+                </div>
+                <div id="nearbyMap"
+                    style="height:400px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);">
+                </div>
+                <div id="nearbyResults" class="nearby-results" style="margin-top:16px;"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===== MODAL: New Trip ===== -->
+    <div id="modalNewTrip" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>🗺️ Plan a New Trip</h2>
+                <button class="modal-close" data-close="modalNewTrip">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Trip Name</label>
+                    <input type="text" id="inputTripName" placeholder="e.g. Bali Summer 2026" />
+                </div>
+                <div class="form-group">
+                    <label>Departure Date</label>
+                    <input type="date" id="inputTripDate" />
+                </div>
+                <div class="form-group">
+                    <label>Return Date</label>
+                    <input type="date" id="inputTripEndDate" />
+                </div>
+                <div class="form-group">
+                    <label>Travel Companions</label>
+                    <input type="text" id="inputTripMembers" placeholder="e.g. Family, Partner, Friends" />
+                </div>
+                <div class="form-group">
+                    <label>Budget Notes</label>
+                    <input type="text" id="inputTripBudget" placeholder="e.g. Around $2,000" />
+                </div>
+                <div class="form-group">
+                    <label>Template</label>
+                    <select id="selectTemplate">
+                        <option value="none">None</option>
+                        <option value="domestic">Domestic Trip</option>
+                        <option value="overseas">International Trip</option>
+                        <option value="daytrip">Day Trip</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" data-close="modalNewTrip">Cancel</button>
+                <button id="btnCreateTrip" class="btn btn-primary">Create Trip</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: Diary Entry ===== -->
+    <div id="modalDiary" class="modal-overlay">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h2>📖 Write a Diary Entry</h2>
+                <button class="modal-close" data-close="modalDiary">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="inputDiaryDate" />
+                </div>
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="inputDiaryTitle" placeholder="e.g. Day 1 — Arrival!" />
+                </div>
+                <div class="form-group">
+                    <label>Content</label>
+                    <textarea id="inputDiaryContent" rows="8" placeholder="Write about your day..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Add Photo</label>
+                    <input type="file" id="inputDiaryPhoto" accept="image/*" />
+                    <div id="diaryPhotoPreview" class="photo-preview"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" data-close="modalDiary">Cancel</button>
+                <button id="btnSaveDiary" class="btn btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: Add Place ===== -->
+    <div id="modalPlace" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>📍 Add a Place</h2>
+                <button class="modal-close" data-close="modalPlace">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Place Name</label>
+                    <input type="text" id="inputPlaceName" placeholder="e.g. Eiffel Tower" />
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="selectPlaceCategory">
+                        <option value="sightseeing">🏛️ Sightseeing</option>
+                        <option value="food">🍽️ Food</option>
+                        <option value="hotel">🏨 Hotel</option>
+                        <option value="shopping">🛍️ Shopping</option>
+                        <option value="other">📌 Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea id="inputPlaceMemo" rows="3" placeholder="e.g. Entry fee $20, opens at 9am"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Search by address (pin on map)</label>
+                    <div class="search-input-row">
+                        <input type="text" id="inputPlaceAddress" placeholder="e.g. Paris, France" />
+                        <button id="btnSearchAddress" class="btn btn-secondary btn-sm">Search</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Lat / Lng (auto-filled by map search)</label>
+                    <div class="latlng-row">
+                        <input type="number" id="inputPlaceLat" placeholder="Latitude" step="any" />
+                        <input type="number" id="inputPlaceLng" placeholder="Longitude" step="any" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" data-close="modalPlace">Cancel</button>
+                <button id="btnSavePlace" class="btn btn-primary">Add</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: Add To-Do ===== -->
+    <div id="modalTodo" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>✅ Add To-Do</h2>
+                <button class="modal-close" data-close="modalTodo">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Task</label>
+                    <input type="text" id="inputTodoText" placeholder="e.g. Book hotel" />
+                </div>
+                <div class="form-group">
+                    <label>Deadline</label>
+                    <input type="date" id="inputTodoDeadline" />
+                </div>
+                <div class="form-group">
+                    <label>Priority</label>
+                    <select id="selectTodoPriority">
+                        <option value="low">🟢 Low</option>
+                        <option value="medium" selected>🟡 Medium</option>
+                        <option value="high">🔴 High</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" data-close="modalTodo">Cancel</button>
+                <button id="btnSaveTodo" class="btn btn-primary">Add</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: Add Schedule Event ===== -->
+    <div id="modalSchedule" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>🕐 Add Event</h2>
+                <button class="modal-close" data-close="modalSchedule">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Event</label>
+                    <input type="text" id="inputScheduleText" placeholder="e.g. Visit Louvre Museum" />
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Start Time</label>
+                        <input type="time" id="inputScheduleStart" />
+                    </div>
+                    <div class="form-group">
+                        <label>End Time</label>
+                        <input type="time" id="inputScheduleEnd" />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea id="inputScheduleMemo" rows="2" placeholder="e.g. Pre-booked tickets online"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" data-close="modalSchedule">Cancel</button>
+                <button id="btnSaveSchedule" class="btn btn-primary">Add</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: Edit Trip ===== -->
+    <div id="modalEditTrip" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>✏️ Edit Trip</h2>
+                <button class="modal-close" data-close="modalEditTrip">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Trip Name</label>
+                    <input type="text" id="editTripName" />
+                </div>
+                <div class="form-group">
+                    <label>Departure Date</label>
+                    <input type="date" id="editTripDate" />
+                </div>
+                <div class="form-group">
+                    <label>Return Date</label>
+                    <input type="date" id="editTripEndDate" />
+                </div>
+                <div class="form-group">
+                    <label>Travel Companions</label>
+                    <input type="text" id="editTripMembers" />
+                </div>
+                <div class="form-group">
+                    <label>Budget Notes</label>
+                    <input type="text" id="editTripBudget" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" data-close="modalEditTrip">Cancel</button>
+                <button id="btnUpdateTrip" class="btn btn-primary">Update</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: Add Memo ===== -->
+    <div id="modalMemo" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>📌 Add Memo</h2>
+                <button class="modal-close" data-close="modalMemo">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Memo Content</label>
+                    <textarea id="inputMemoText" rows="4" placeholder="e.g. Buy souvenirs at the market!"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Memo Color</label>
+                    <div class="memo-color-picker">
+                        <label class="color-option"><input type="radio" name="memoColor" value="yellow" checked><span
+                                class="color-swatch" style="background:#FFF9C4"></span></label>
+                        <label class="color-option"><input type="radio" name="memoColor" value="pink"><span
+                                class="color-swatch" style="background:#F8BBD0"></span></label>
+                        <label class="color-option"><input type="radio" name="memoColor" value="blue"><span
+                                class="color-swatch" style="background:#B3E5FC"></span></label>
+                        <label class="color-option"><input type="radio" name="memoColor" value="green"><span
+                                class="color-swatch" style="background:#C8E6C9"></span></label>
+                        <label class="color-option"><input type="radio" name="memoColor" value="orange"><span
+                                class="color-swatch" style="background:#FFE0B2"></span></label>
+                        <label class="color-option"><input type="radio" name="memoColor" value="purple"><span
+                                class="color-swatch" style="background:#E1BEE7"></span></label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" data-close="modalMemo">Cancel</button>
+                <button id="btnSaveMemo" class="btn btn-primary">Pin it 📌</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: Add Ticket ===== -->
+    <div id="modalTicket" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>🎫 Add Ticket / Reservation</h2>
+                <button class="modal-close" data-close="modalTicket">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="selectTicketType">
+                        <option value="train">🚄 Train</option>
+                        <option value="flight">✈️ Flight</option>
+                        <option value="hotel">🏨 Hotel</option>
+                        <option value="event">🎫 Event</option>
+                        <option value="other">📋 Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="inputTicketTitle" placeholder="e.g. NYC → LAX Flight" />
+                </div>
+                <div class="form-group">
+                    <label>Booking / Confirmation Number</label>
+                    <input type="text" id="inputTicketCode" placeholder="e.g. ABC-12345" />
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="inputTicketDate" />
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea id="inputTicketMemo" rows="2" placeholder="Seat number, gate info, etc."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>QR Image (optional)</label>
+                    <input type="file" id="inputTicketImage" accept="image/*" />
+                    <div id="ticketImagePreview" class="photo-preview"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" data-close="modalTicket">Cancel</button>
+                <button id="btnSaveTicket" class="btn btn-primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: Add Packing Item ===== -->
+    <div id="modalPackingItem" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>👜 Add Packing Item</h2>
+                <button class="modal-close" data-close="modalPackingItem">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Item Name</label>
+                    <input type="text" id="inputPackingItem" placeholder="e.g. Passport" />
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="selectPackingCategory">
+                        <option value="Valuables">💳 Valuables</option>
+                        <option value="Clothing">👕 Clothing</option>
+                        <option value="Toiletries">🪥 Toiletries</option>
+                        <option value="Electronics">📱 Electronics</option>
+                        <option value="Medicine">💊 Medicine & First Aid</option>
+                        <option value="Other">📦 Other</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" data-close="modalPackingItem">Cancel</button>
+                <button id="btnSavePackingItem" class="btn btn-primary">Add</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: Add Expense ===== -->
+    <div id="modalExpense" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>💰 Log Expense</h2>
+                <button class="modal-close" data-close="modalExpense">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>What was it for?</label>
+                    <input type="text" id="inputExpenseTitle" placeholder="e.g. Lunch" />
+                </div>
+                <div class="form-group">
+                    <label>Amount</label>
+                    <input type="number" id="inputExpenseAmount" placeholder="25" />
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="selectExpenseCategory">
+                        <option value="transport">🚄 Transport</option>
+                        <option value="food">🍽️ Food</option>
+                        <option value="hotel">🏨 Hotel</option>
+                        <option value="shopping">🛍️ Shopping</option>
+                        <option value="ticket">🎫 Entry Fee</option>
+                        <option value="other">📦 Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Paid by</label>
+                    <input type="text" id="inputExpensePayer" placeholder="e.g. Alex" />
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="inputExpenseDate" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" data-close="modalExpense">Cancel</button>
+                <button id="btnSaveExpense" class="btn btn-primary">Record</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: Create Poll ===== -->
+    <div id="modalPoll" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>🗳️ Create a Poll</h2>
+                <button class="modal-close" data-close="modalPoll">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Question</label>
+                    <input type="text" id="inputPollQuestion" placeholder="e.g. Where should we have lunch?" />
+                </div>
+                <div class="form-group">
+                    <label>Options (one per line)</label>
+                    <textarea id="inputPollOptions" rows="4" placeholder="Sushi&#10;Pizza&#10;Tacos"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" data-close="modalPoll">Cancel</button>
+                <button id="btnSavePoll" class="btn btn-primary">Create</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL: Add Reminder ===== -->
+    <div id="modalReminder" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>⏰ Add Reminder</h2>
+                <button class="modal-close" data-close="modalReminder">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Reminder</label>
+                    <input type="text" id="inputReminderText" placeholder="e.g. Check chargers before leaving" />
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="inputReminderDate" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost" data-close="modalReminder">Cancel</button>
+                <button id="btnSaveReminder" class="btn btn-primary">Add</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
